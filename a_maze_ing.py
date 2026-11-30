@@ -1,29 +1,49 @@
 from mazegen import MazeGenerator
+from parser import parse_config
 import sys
 
 
 def main() -> None:
-    width: int = 5
-    height: int = 5
-    entry: tuple[int, int] = (0, 0)
-    exit_coords: tuple[int, int] = (width - 1, height - 1)
+    if len(sys.argv) != 2:
+        print("Usage: python3 a_maze_ing.py config.txt", file=sys.stderr)
+        sys.exit(1)
 
-    maze: MazeGenerator = MazeGenerator(width, height, entry, exit_coords)
-    maze.generate(start_x=0, start_y=0)
+    try:
+        cfg = parse_config(sys.argv[1])
 
-    hex_rows: list[str] = maze.export_hex_grid()
-    for row in hex_rows:
-        print(row)
+        maze: MazeGenerator = MazeGenerator(
+            width=cfg["width"],
+            height=cfg["height"],
+            entry=cfg["entry"],
+            exit=cfg["exit"],
+            seed=cfg["seed"],
+        )
 
-    path: str = maze.solve(
-        entry_x=entry[0],
-        entry_y=entry[1],
-        exit_x=exit_coords[0],
-        exit_y=exit_coords[1],
-    )
-    print(f"\n{entry[0]}, {entry[1]} entrance")
-    print(f"{exit_coords[0]}, {exit_coords[1]} exit")
-    print(f"{path}")
+        maze.generate(
+            start_x=cfg["entry"][0],
+            start_y=cfg["entry"][1],
+            perfect=cfg["perfect"],
+        )
+
+        hex_rows: list[str] = maze.export_hex_grid()
+        path: str = maze.solve(
+            entry_x=cfg["entry"][0],
+            entry_y=cfg["entry"][1],
+            exit_x=cfg["exit"][0],
+            exit_y=cfg["exit"][1],
+        )
+
+        with open(cfg["output_file"], "w", encoding="utf-8") as out:
+            for row in hex_rows:
+                out.write(row + "\n")
+            out.write("\n")
+            out.write(f"{cfg['entry'][0]},{cfg['entry'][1]}\n")
+            out.write(f"{cfg['exit'][0]},{cfg['exit'][1]}\n")
+            out.write(f"{path}\n")
+
+    except (OSError, ValueError) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -1,62 +1,81 @@
-import sys
+from typing import Any
 
 
-couples: dict[str, str] = {}
-try:
-    with open(sys.argv[1], "r") as c:
+def parse_config(filepath: str) -> dict[str, Any]:
+    couples: dict[str, str] = {}
+
+    with open(filepath, "r", encoding="utf-8") as c:
         for line in c:
-            clean_line = line.strip()
+            clean_line: str = line.strip()
             if not clean_line:
                 continue
             if clean_line.startswith('#'):
                 continue
-            if '=' in clean_line:
-                key, value = clean_line.split('=')
-                key = key.strip()
-                value = value.strip()
-                couples[key] = value
+            if '=' not in clean_line:
+                raise ValueError(f"Invalid line format: {clean_line}")
+            key, value = clean_line.split('=', 1)
+            couples[key.strip()] = value.strip()
 
-except Exception as e:
-    print(f"Error: {e}")
+    mandatory_keys: list[str] = [
+        "WIDTH",
+        "HEIGHT",
+        "ENTRY",
+        "EXIT",
+        "PERFECT",
+        "OUTPUT_FILE",
+    ]
+    for k in mandatory_keys:
+        if k not in couples:
+            raise ValueError(f"Missing mandatory parameter: {k}")
 
-mandatory_keys: list[str] = [
-    "WIDTH",
-    "HEIGHT",
-    "ENTRY",
-    "EXIT",
-    "PERFECT",
-    "OUTPUT_FILE",
-]
-for k in mandatory_keys:
-    if k in couples:
-        continue
-    else:
-        raise ValueError(f"Missing mandatory parameter: {k}")
+    width: int = int(couples["WIDTH"])
+    height: int = int(couples["HEIGHT"])
+    if width <= 0 or height <= 0:
+        raise ValueError("WIDTH and HEIGHT must be greater than 0")
 
-try:
-    couples["WIDTH"] = int(couples["WIDTH"])
-    couples["HEIGHT"] = int(couples["HEIGHT"])
+    perfect_str: str = couples["PERFECT"].strip().lower()
+    if perfect_str not in ("true", "false"):
+        raise ValueError("PERFECT must be True or False")
+    perfect: bool = (perfect_str == "true")
 
-    if couples["PERFECT"].lower() in ("true", "false"):  
-    	perfect = (perfect_str == "true")
-    else:
-    	raise ValueError("PERFECT must be True or False")
-
+    output_file: str = couples["OUTPUT_FILE"].strip()
     if not output_file:
         raise ValueError("OUTPUT_FILE cannot be empty")
 
-    parts = couples["ENTRY"].split(',')
-    if len(parts) != 2:
+    parts_1: list[str] = couples["ENTRY"].strip().split(",")
+    if len(parts_1) != 2:
         raise ValueError("ENTRY must be in format X,Y")
-    couples["ENTRY"] = (int(parts[0].strip()), int(parts[1].strip()))
+    entry_coord: tuple[int, int] = (
+        int(parts_1[0].strip()),
+        int(parts_1[1].strip()),
+    )
 
-    parts = couples["EXIT"].split(',')
-    if len(parts) != 2:
+    parts_2: list[str] = couples["EXIT"].strip().split(',')
+    if len(parts_2) != 2:
         raise ValueError("EXIT must be in format X,Y")
-    couples["EXIT"] = (int(parts[0].strip()), int(parts[1].strip()))
+    exit_coord: tuple[int, int] = (
+        int(parts_2[0].strip()),
+        int(parts_2[1].strip()),
+    )
 
-except ValueError as e:
-    print(f"Error: {e}")
-    sys.exit(1)
+    if not (0 <= entry_coord[0] < width and 0 <= entry_coord[1] < height):
+        raise ValueError("ENTRY coordinates are out of grid bounds")
+    if not (0 <= exit_coord[0] < width and 0 <= exit_coord[1] < height):
+        raise ValueError("EXIT coordinates are out of grid bounds")
+    if entry_coord == exit_coord:
+        raise ValueError("ENTRY and EXIT cannot be the same cell")
 
-print(couples)
+    raw_seed: str = couples.get("SEED", "").strip()
+    seed: int | None = None
+    if raw_seed and raw_seed.lower() not in ("none", "to_add"):
+        seed = int(raw_seed)
+
+    return {
+        "width": width,
+        "height": height,
+        "entry": entry_coord,
+        "exit": exit_coord,
+        "perfect": perfect,
+        "output_file": output_file,
+        "seed": seed,
+    }

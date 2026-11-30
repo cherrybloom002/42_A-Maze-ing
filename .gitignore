@@ -2,6 +2,15 @@
 venv
 .venv
 
-#Bytecode
+# Bytecode
 __pycache__/
 .mypy_cache/
+
+# Build temporaries (per tenere solo .whl e .tar.gz)
+build/
+dist/
+*.egg-info/
+
+# Output di test e file del subject
+maze.txt
+maze_analyzer.py

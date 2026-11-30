@@ -2,15 +2,27 @@ from mazegen.cell import Cell, Direction
 import random
 from collections import deque
 
+
 class MazeGenerator:
-    def __init__(self, width: int, height: int, entry: tuple[int, int], exit: tuple[int, int]):
-        self.width = width
-        self.height = height
-        self.entry = entry
-        self.exit = exit
+    def __init__(
+        self,
+        width: int,
+        height: int,
+        entry: tuple[int, int],
+        exit: tuple[int, int],
+        seed: int | None = None,
+    ) -> None:
+        self.width: int = width
+        self.height: int = height
+        self.entry: tuple[int, int] = entry
+        self.exit: tuple[int, int] = exit
+        self.seed: int | None = seed
+        self._rng: random.Random = random.Random(seed)
         self.grid: list[list[Cell]] = []
-        
+        self._blocked: set[tuple[int, int]] = set()
+
         self._initialize_grid()
+        self._apply_42_pattern()
 
     def _initialize_grid(self) -> None:
         for y in range(self.height):
@@ -18,10 +30,46 @@ class MazeGenerator:
             for x in range(self.width):
                 is_entry = (x, y) == self.entry
                 is_exit = (x, y) == self.exit
-                
+
                 cell = Cell(x, y, is_entry=is_entry, is_exit=is_exit)
                 row.append(cell)
             self.grid.append(row)
+
+    def _get_42_coords(self) -> set[tuple[int, int]]:
+        # Il pattern "42" e' largo 7 e alto 5.
+        # Serve almeno un bordo libero intorno (quindi minimo 9x7).
+        if self.width < 9 or self.height < 7:
+            print("Avviso: griglia troppo piccola per il pattern '42'.")
+            return set()
+
+        # Maschera 7x5 del numero "42" (1 = cella isolata)
+        pattern: list[str] = [
+            "1010111",
+            "1010001",
+            "1110111",
+            "0010100",
+            "0010111",
+        ]
+
+        offset_x: int = (self.width - 7) // 2
+        offset_y: int = (self.height - 5) // 2
+
+        coords: set[tuple[int, int]] = set()
+        for r, row_str in enumerate(pattern):
+            for c, char in enumerate(row_str):
+                if char == "1":
+                    coords.add((offset_x + c, offset_y + r))
+        return coords
+
+    def _apply_42_pattern(self) -> None:
+        self._blocked = self._get_42_coords()
+        if self.entry in self._blocked or self.exit in self._blocked:
+            raise ValueError(
+                "ENTRY o EXIT non possono trovarsi dentro il pattern '42'."
+            )
+
+        for x, y in self._blocked:
+            self.grid[y][x].visited = True
 
     def _get_valid_neighbors(self, x: int, y: int) -> list[tuple[int, int]]:
         neighbors: list[tuple[int, int]] = []
@@ -31,16 +79,24 @@ class MazeGenerator:
             (0, 1),   # South
             (-1, 0)   # West
         ]
-        
+
         for dx, dy in directions:
-            neighbor_x: int = x + dx 
+            neighbor_x: int = x + dx
             neighbor_y: int = y + dy
             if 0 <= neighbor_x < self.width and 0 <= neighbor_y < self.height:
                 if not self.grid[neighbor_y][neighbor_x].visited:
-                    neighbors.append((neighbor_x, neighbor_y))     
+                    neighbors.append((neighbor_x, neighbor_y))
         return neighbors
 
-    def generate(self, start_x: int = 0, start_y: int = 0) -> None:
+    def generate(
+        self,
+        start_x: int = 0,
+        start_y: int = 0,
+        perfect: bool = True,
+    ) -> None:
+        if (start_x, start_y) in self._blocked:
+            raise ValueError("Generation start cannot be inside '42' pattern.")
+
         start_cell: Cell = self.grid[start_y][start_x]
         start_cell.visited = True
         stack: list[Cell] = [start_cell]
@@ -52,7 +108,9 @@ class MazeGenerator:
             )
 
             if valid_neighbors:
-                chosen_coords: tuple[int, int] = random.choice(valid_neighbors)
+                chosen_coords: tuple[int, int] = self._rng.choice(
+                    valid_neighbors
+                )
                 next_x: int = chosen_coords[0]
                 next_y: int = chosen_coords[1]
                 neighbor_cell: Cell = self.grid[next_y][next_x]
@@ -62,6 +120,64 @@ class MazeGenerator:
                 stack.append(neighbor_cell)
             else:
                 stack.pop()
+
+        if not perfect:
+            self._make_imperfect()
+
+    def _creates_open_area(self, x: int, y: int) -> bool:
+        for start_y in range(max(0, y - 2), min(self.height - 2, y + 1)):
+            for start_x in range(max(0, x - 2), min(self.width - 2, x + 1)):
+                all_open: bool = True
+                for dy in range(3):
+                    for dx in range(3):
+                        cell: Cell = self.grid[start_y + dy][start_x + dx]
+                        if (dx < 2 and cell.walls[Direction.EAST]) or (
+                            dy < 2 and cell.walls[Direction.SOUTH]
+                        ):
+                            all_open = False
+                            break
+                    if not all_open:
+                        break
+                if all_open:
+                    return True
+        return False
+
+    def _make_imperfect(self) -> None:
+        extra_openings: int = max(1, (self.width * self.height) // 10)
+        attempts: int = 0
+        opened: int = 0
+
+        while opened < extra_openings and attempts < extra_openings * 10:
+            attempts += 1
+            x: int = self._rng.randint(0, self.width - 2)
+            y: int = self._rng.randint(0, self.height - 2)
+            if (x, y) in self._blocked:
+                continue
+
+            if self._rng.choice([True, False]):
+                nx, ny = x + 1, y
+                wall_dir: Direction = Direction.EAST
+            else:
+                nx, ny = x, y + 1
+                wall_dir = Direction.SOUTH
+
+            if (nx, ny) in self._blocked:
+                continue
+
+            cell: Cell = self.grid[y][x]
+            neighbor: Cell = self.grid[ny][nx]
+            if cell.walls[wall_dir]:
+                cell.remove_wall(neighbor)
+                if self._creates_open_area(x, y):
+                    cell.walls[wall_dir] = True
+                    opposite: Direction = (
+                        Direction.WEST
+                        if wall_dir == Direction.EAST
+                        else Direction.NORTH
+                    )
+                    neighbor.walls[opposite] = True
+                else:
+                    opened += 1
 
     def solve(
         self, entry_x: int, entry_y: int, exit_x: int, exit_y: int
