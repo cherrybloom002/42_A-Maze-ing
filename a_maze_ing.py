@@ -1,4 +1,4 @@
-from mazegen import MazeGenerator
+from mazegen import MazeGenerator, Render
 from parser import parse_config
 import sys
 
@@ -40,6 +40,9 @@ def main() -> None:
             out.write(f"{cfg['entry'][0]},{cfg['entry'][1]}\n")
             out.write(f"{cfg['exit'][0]},{cfg['exit'][1]}\n")
             out.write(f"{path}\n")
+
+        renderer: Render = Render(maze.grid, cfg["entry"], cfg["exit"])
+        print(renderer.render(path))
 
     except (OSError, ValueError) as e:
         print(f"Error: {e}", file=sys.stderr)
