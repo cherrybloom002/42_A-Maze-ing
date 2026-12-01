@@ -45,7 +45,7 @@ def main() -> None:
 
         regen_rng = random.Random(cfg["seed"])
 
-        def regenerate() -> MazeGenerator:
+        def regenerate(perfect: bool) -> MazeGenerator:
             """Build a new random maze."""
             new_maze = MazeGenerator(
                 width=cfg["width"],
@@ -57,11 +57,11 @@ def main() -> None:
             new_maze.generate(
                 start_x=cfg["entry"][0],
                 start_y=cfg["entry"][1],
-                perfect=cfg["perfect"],
+                perfect=perfect,
             )
             return new_maze
 
-        Menu(maze, regenerate).run()
+        Menu(maze, regenerate, perfect=cfg["perfect"]).run()
 
     except (OSError, ValueError) as e:
         print(f"Error: {e}", file=sys.stderr)
