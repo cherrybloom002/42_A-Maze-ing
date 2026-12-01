@@ -1,7 +1,6 @@
-from typing import Any, Callable
+from typing import Callable
 from display import Render
 from mazegen.generator import MazeGenerator
-import shutil
 import sys
 
 
@@ -19,10 +18,12 @@ class Menu:
     def __init__(
         self,
         maze: MazeGenerator,
-        regenerate: Callable[[], MazeGenerator],
+        regenerate: Callable[[bool], MazeGenerator],
+        perfect: bool = True,
     ) -> None:
         self.maze: MazeGenerator = maze
-        self.regenerate: Callable[[], MazeGenerator] = regenerate
+        self.regenerate: Callable[[bool], MazeGenerator] = regenerate
+        self.perfect: bool = perfect
         self.show_path: bool = False
         self.running: bool = True
         self.path: str = self._solve()
@@ -40,14 +41,15 @@ class Menu:
             exit_y=self.maze.exit[1]
         )
 
-    @staticmethod
-    def _print_menu() -> None:
+    def _print_menu(self) -> None:
         """Print the menu options."""
+        mode = "True" if self.perfect else "False"
         print(
             "=== A-Maze-ing ===\n"
             "1. Re-generate a new maze\n"
             "2. Show / Hide the shortest path\n"
-            "3. Quit"
+            f"3. Toggle Perfect mode (currently: {mode})\n"
+            "4. Quit"
         )
 
     @staticmethod
@@ -76,12 +78,12 @@ class Menu:
             True if the maze changed and the screen must be redrawn.
         """
         try:
-            self.maze = self.regenerate()
+            self.maze = self.regenerate(self.perfect)
             self.path = self._solve()
             return True
         except (OSError, ValueError) as e:
             print(f"Error: {e}")
-            return False
+            return True
 
     def _handle_choice(self, choice: str) -> bool:
         """Apply one menu choice to the state.
@@ -98,6 +100,9 @@ class Menu:
             self.show_path = not self.show_path
             return True
         elif choice == "3":
+            self.perfect = not self.perfect
+            return self._regenerate_maze()
+        elif choice == "4":
             self.running = False
             return False
         else:
@@ -113,7 +118,7 @@ class Menu:
             self._refresh()
             while self.running:
                 try:
-                    choice = input("Choice? (1-3): ").strip()
+                    choice = input("Choice? (1-4): ").strip()
                 except EOFError:
                     break
                 if self._handle_choice(choice):
