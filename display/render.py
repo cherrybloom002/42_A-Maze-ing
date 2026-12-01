@@ -9,6 +9,16 @@ PATH_STEPS: dict[str, tuple[int, int]] = {
 }
 
 
+WALL_COLORS: tuple[tuple[str, str], ...] = (
+    ("Default", ""),
+    ("Cyan", "\033[36m"),
+    ("Yellow", "\033[33m"),
+    ("Green", "\033[32m"),
+    ("Magenta", "\033[35m"),
+)
+RESET_COLOR: str = "\033[0m"
+
+
 class Render:
     """Render a maze grid as an ASCII picture.
 
@@ -24,12 +34,14 @@ class Render:
         grid: list[list[Cell]],
         entry: tuple[int, int],
         exit_point: tuple[int, int],
+        wall_color: str = "",
     ) -> None:
         self.grid: list[list[Cell]] = grid
         self.entry: tuple[int, int] = entry
         self.exit_point: tuple[int, int] = exit_point
         self.height: int = len(grid)
         self.width: int = len(grid[0])
+        self.wall_color: str = wall_color
 
     def _make_canvas(self) -> list[list[str]]:
         """Create an empty canvas with the cell corners placed.
@@ -111,7 +123,20 @@ class Render:
             trail.append((x, y))
         return trail
 
-    def render(self, path: str = "") -> str:
+    @staticmethod
+    def _colorize_line(row: list[str], color: str) -> str:
+        """Apply an ANSI color code to wall characters in a single row."""
+        if not color:
+            return "".join(row)
+        out: list[str] = []
+        for ch in row:
+            if ch in ("+", "-", "|"):
+                out.append(f"{color}{ch}{RESET_COLOR}")
+            else:
+                out.append(ch)
+        return "".join(out)
+
+    def render(self, path: str = "", wall_color: str | None = None) -> str:
         """Render the maze as an ASCII picture.
 
         Args:
@@ -131,4 +156,6 @@ class Render:
                 self._mark_cell(canvas, cell, "*")
         self._mark_cell(canvas, self.entry, "S")
         self._mark_cell(canvas, self.exit_point, "E")
-        return "\n".join("".join(row) for row in canvas)
+        active_color = self.wall_color if wall_color is None else wall_color
+        return "\n".join(self._colorize_line(row, active_color) for row in canvas)
+
