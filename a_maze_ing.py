@@ -1,4 +1,5 @@
-from mazegen import MazeGenerator, Render
+from mazegen import MazeGenerator
+from display import Render
 from parser import parse_config
 import sys
 
