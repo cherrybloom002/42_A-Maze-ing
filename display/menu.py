@@ -54,7 +54,7 @@ class Menu:
     def _clear_screen() -> None:
         """Clear the terminal so the next draw replaces the old one."""
         if sys.stdout.isatty():
-            print("\033[2J\033[H", end="")
+            print("\033[2J\033[H", end="", flush=True)
 
     def _draw(self) -> None:
         """Print the current maze, with or without the path."""
@@ -105,12 +105,19 @@ class Menu:
             return False
 
     def run(self) -> None:
-        """Show the maze and loop until the user quits."""
-        self._refresh()
-        while self.running:
-            try:
-                choice = input("Choice? (1-3): ").strip()
-            except EOFError:
-                break
-            if self._handle_choice(choice):
-                self._refresh()
+        """Show the maze in an alternative screen and loop until quit."""
+        use_alt = sys.stdout.isatty()
+        if use_alt:
+            print("\033[?1049h", end="", flush=True)
+        try:
+            self._refresh()
+            while self.running:
+                try:
+                    choice = input("Choice? (1-3): ").strip()
+                except EOFError:
+                    break
+                if self._handle_choice(choice):
+                    self._refresh()
+        finally:
+            if use_alt:
+                print("\033[?1049h", end="", flush=True)
