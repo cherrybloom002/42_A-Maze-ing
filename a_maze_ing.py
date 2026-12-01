@@ -1,6 +1,7 @@
 from mazegen import MazeGenerator
-from display import Render
+from display import Menu
 from parser import parse_config
+import random
 import sys
 
 
@@ -42,8 +43,25 @@ def main() -> None:
             out.write(f"{cfg['exit'][0]},{cfg['exit'][1]}\n")
             out.write(f"{path}\n")
 
-        renderer: Render = Render(maze.grid, cfg["entry"], cfg["exit"])
-        print(renderer.render(path))
+        regen_rng = random.Random(cfg["seed"])
+
+        def regenerate() -> MazeGenerator:
+            """Build a new random maze."""
+            new_maze = MazeGenerator(
+                width=cfg["width"],
+                height=cfg["height"],
+                entry=cfg["entry"],
+                exit=cfg["exit"],
+                seed=regen_rng.getrandbits(64),
+            )
+            new_maze.generate(
+                start_x=cfg["entry"][0],
+                start_y=cfg["entry"][1],
+                perfect=cfg["perfect"],
+            )
+            return new_maze
+
+        Menu(maze, regenerate).run()
 
     except (OSError, ValueError) as e:
         print(f"Error: {e}", file=sys.stderr)
