@@ -107,7 +107,6 @@ class Menu:
     def run(self) -> None:
         """Show the maze and loop until the user quits."""
         self._refresh()
-        self._warn_if_terminal_small()
         while self.running:
             try:
                 choice = input("Choice? (1-3): ").strip()
