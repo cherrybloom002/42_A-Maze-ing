@@ -15,8 +15,6 @@ COLOR_THEMES: tuple[tuple[str, str, str], ...] = (
     ("Magenta / Cyan", "\033[35m", "\033[36m"),
 )
 
-WALL_CHAR: str = "█"
-
 RESET_COLOR: str = "\033[0m"
 
 
@@ -54,7 +52,7 @@ class Render:
         canvas: list[list[str]] = [[" "] * columns for _ in range(lines)]
         for line in range(0, lines, 2):
             for column in range(0, columns, 4):
-                canvas[line][column] = WALL_CHAR
+                canvas[line][column] = "+"
         return canvas
 
     def _draw_walls(self, canvas: list[list[str]]) -> None:
@@ -69,14 +67,14 @@ class Render:
             for x, cell in enumerate(row):
                 if cell.walls[Direction.NORTH]:
                     for i in range(1, 4):
-                        canvas[2 * y][4 * x + i] = WALL_CHAR
+                        canvas[2 * y][4 * x + i] = "-"
                 if cell.walls[Direction.WEST]:
-                    canvas[2 * y + 1][4 * x] = WALL_CHAR
+                    canvas[2 * y + 1][4 * x] = "|"
                 if x == last_x and cell.walls[Direction.EAST]:
-                    canvas[2 * y + 1][4 * x + 4] = WALL_CHAR
+                    canvas[2 * y + 1][4 * x + 4] = "|"
                 if y == last_y and cell.walls[Direction.SOUTH]:
                     for i in range(1, 4):
-                        canvas[2 * y + 2][4 * x + i] = WALL_CHAR
+                        canvas[2 * y + 2][4 * x + i] = "-"
 
     def _color_42_pattern(
             self,
@@ -96,10 +94,10 @@ class Render:
                 for r in range(r0, min(r1 + 1, len(canvas))):
                     for c in range(c0, min(c1 + 1, len(canvas[0]))):
                         is_border = r in (r0, r1) or c in (c0, c1)
-                        if is_border and canvas[r][c] == WALL_CHAR:
+                        if is_border and canvas[r][c] in ("+", "-", "|"):
                             if not (r == 0 and r0 == 0 and c == max_c):
                                 color_grid[r][c] = color
-                if r1 <= max_r and c1 <= max_c and canvas[r1][c1] == WALL_CHAR:
+                if r1 <= max_r and c1 <= max_c and canvas[r1][c1] == "+":
                     color_grid[r1][c1] = color
 
     @staticmethod
@@ -155,7 +153,7 @@ class Render:
         """Apply a default ANSI wall color to one row."""
         out: list[str] = []
         for ch, cell_color in zip(row, row_color):
-            if ch == WALL_CHAR:
+            if ch in ("+", "-", "|"):
                 color = cell_color if cell_color else default_wall_color
                 if color:
                     out.append(f"{color}{ch}{RESET_COLOR}")
