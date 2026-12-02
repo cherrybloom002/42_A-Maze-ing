@@ -158,4 +158,3 @@ class Render:
         self._mark_cell(canvas, self.exit_point, "E")
         active_color = self.wall_color if wall_color is None else wall_color
         return "\n".join(self._colorize_line(row, active_color) for row in canvas)
-

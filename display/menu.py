@@ -1,19 +1,12 @@
 from typing import Callable
 from display import Render
+from display.render import WALL_COLORS
 from mazegen.generator import MazeGenerator
 import sys
 
 
 class Menu:
-    """Run the interactive menu around a generated maze.
-
-    Attributes:
-        maze: the maze currently displayed.
-        regenerate: function returning a brand new generated maze.
-        path: shortest path of the current maze, as N/E/S/W letters.
-        show_path: True when the path must be drawn.
-        running: False once the user chose to quit.
-    """
+    """Run the interactive menu around a generated maze."""
 
     def __init__(
         self,
@@ -25,6 +18,7 @@ class Menu:
         self.regenerate: Callable[[bool], MazeGenerator] = regenerate
         self.perfect: bool = perfect
         self.show_path: bool = False
+        self.color_idx: int = 0
         self.running: bool = True
         self.path: str = self._solve()
 
@@ -38,18 +32,20 @@ class Menu:
             entry_x=self.maze.entry[0],
             entry_y=self.maze.entry[1],
             exit_x=self.maze.exit[0],
-            exit_y=self.maze.exit[1]
+            exit_y=self.maze.exit[1],
         )
 
     def _print_menu(self) -> None:
         """Print the menu options."""
         mode = "True" if self.perfect else "False"
+        color_name = WALL_COLORS[self.color_idx][0]
         print(
             "=== A-Maze-ing ===\n"
             "1. Re-generate a new maze\n"
             "2. Show / Hide the shortest path\n"
             f"3. Toggle Perfect mode (currently: {mode})\n"
-            "4. Quit"
+            f"4. Change wall color(currently: {color_name})\n"
+            "5. Quit"
         )
 
     @staticmethod
@@ -62,6 +58,13 @@ class Menu:
         """Print the current maze, with or without the path."""
         renderer = Render(
             self.maze.grid, self.maze.entry, self.maze.exit
+        )
+        wall_color = WALL_COLORS[self.color_idx][1]
+        renderer = Render(
+            self.maze.grid,
+            self.maze.entry,
+            self.maze.exit,
+            wall_color=wall_color
         )
         print(renderer.render(self.path if self.show_path else ""))
 
@@ -103,10 +106,13 @@ class Menu:
             self.perfect = not self.perfect
             return self._regenerate_maze()
         elif choice == "4":
+            self.color_idx = (self.color_idx + 1) % len(WALL_COLORS)
+            return True
+        elif choice == "5":
             self.running = False
             return False
         else:
-            print("Invalid choice, please enter 1, 2 or 3.")
+            print("Invalid choice, please enter 1, 2, 3, 4 or 5.")
             return False
 
     def run(self) -> None:
@@ -118,7 +124,7 @@ class Menu:
             self._refresh()
             while self.running:
                 try:
-                    choice = input("Choice? (1-4): ").strip()
+                    choice = input("Choice? (1-5): ").strip()
                 except EOFError:
                     break
                 if self._handle_choice(choice):
