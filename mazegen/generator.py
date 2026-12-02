@@ -63,6 +63,7 @@ class MazeGenerator:
 
     def _apply_42_pattern(self) -> None:
         self._blocked = self._get_42_coords()
+        self.pattern_42: set[tuple[int, int]] = set(self._blocked)
         if self.entry in self._blocked or self.exit in self._blocked:
             raise ValueError(
                 "ENTRY o EXIT non possono trovarsi dentro il pattern '42'."

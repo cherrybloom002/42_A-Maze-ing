@@ -1,6 +1,5 @@
 from typing import Callable
-from display import Render
-from display.render import WALL_COLORS
+from display.render import Render, COLOR_THEMES
 from mazegen.generator import MazeGenerator
 import sys
 
@@ -18,7 +17,7 @@ class Menu:
         self.regenerate: Callable[[bool], MazeGenerator] = regenerate
         self.perfect: bool = perfect
         self.show_path: bool = False
-        self.color_idx: int = 0
+        self.theme_idx: int = 0
         self.running: bool = True
         self.path: str = self._solve()
 
@@ -38,13 +37,13 @@ class Menu:
     def _print_menu(self) -> None:
         """Print the menu options."""
         mode = "True" if self.perfect else "False"
-        color_name = WALL_COLORS[self.color_idx][0]
+        theme_name = COLOR_THEMES[self.theme_idx][0]
         print(
             "=== A-Maze-ing ===\n"
             "1. Re-generate a new maze\n"
             "2. Show / Hide the shortest path\n"
             f"3. Toggle Perfect mode (currently: {mode})\n"
-            f"4. Change wall color(currently: {color_name})\n"
+            f"4. Change wall color(currently: {theme_name})\n"
             "5. Quit"
         )
 
@@ -56,15 +55,14 @@ class Menu:
 
     def _draw(self) -> None:
         """Print the current maze, with or without the path."""
-        renderer = Render(
-            self.maze.grid, self.maze.entry, self.maze.exit
-        )
-        wall_color = WALL_COLORS[self.color_idx][1]
+        _, wall_color, pattern_color = COLOR_THEMES[self.theme_idx]
         renderer = Render(
             self.maze.grid,
             self.maze.entry,
             self.maze.exit,
-            wall_color=wall_color
+            wall_color=wall_color,
+            pattern_color=pattern_color,
+            pattern_42=self.maze.pattern_42,
         )
         print(renderer.render(self.path if self.show_path else ""))
 
@@ -106,7 +104,7 @@ class Menu:
             self.perfect = not self.perfect
             return self._regenerate_maze()
         elif choice == "4":
-            self.color_idx = (self.color_idx + 1) % len(WALL_COLORS)
+            self.theme_idx = (self.theme_idx + 1) % len(COLOR_THEMES)
             return True
         elif choice == "5":
             self.running = False
@@ -131,4 +129,5 @@ class Menu:
                     self._refresh()
         finally:
             if use_alt:
+                self._clear_screen()
                 print("\033[?1049h", end="", flush=True)

@@ -9,32 +9,27 @@ PATH_STEPS: dict[str, tuple[int, int]] = {
 }
 
 
-WALL_COLORS: tuple[tuple[str, str], ...] = (
-    ("Default", ""),
-    ("Cyan", "\033[36m"),
-    ("Yellow", "\033[33m"),
-    ("Green", "\033[32m"),
-    ("Magenta", "\033[35m"),
+COLOR_THEMES: tuple[tuple[str, str, str], ...] = (
+    ("Default", "", "\033[97m"),
+    ("Cyan / Yellow", "\033[36m", "\033[33m"),
+    ("Green / Red", "\033[32m", "\033[31m"),
+    ("Magenta / Cyan", "\033[35m", "\033[36m"),
 )
+
+
 RESET_COLOR: str = "\033[0m"
 
 
 class Render:
-    """Render a maze grid as an ASCII picture.
-
-    Attributes:
-        grid: the maze grid, indexed grid[y][x].
-        entry: entry coordinates (x, y).
-        exit_point: exit coordinates (x, y).
-        width: number of cells per row.
-        height: number of rows of cells.
-    """
+    """Render a maze grid as an ASCII picture."""
     def __init__(
         self,
         grid: list[list[Cell]],
         entry: tuple[int, int],
         exit_point: tuple[int, int],
         wall_color: str = "",
+        pattern_42: set[tuple[int, int]] | None = None,
+        pattern_color: str = "",
     ) -> None:
         self.grid: list[list[Cell]] = grid
         self.entry: tuple[int, int] = entry
@@ -42,11 +37,15 @@ class Render:
         self.height: int = len(grid)
         self.width: int = len(grid[0])
         self.wall_color: str = wall_color
+        self.pattern_color: str = pattern_color
+        self.pattern_42: set[tuple[int, int]] = (
+            set(pattern_42) if pattern_42 is not None else set()
+        )
 
     def _make_canvas(self) -> list[list[str]]:
         """Create an empty canvas with the cell corners placed.
 
-        Returns:
+        Returns:from display.render import WALL_COLORS
             (2 * height + 1) lines by (4 * width + 1) columns, filled
             with spaces except for a "+" at every corner.
         """
@@ -78,6 +77,30 @@ class Render:
                 if y == last_y and cell.walls[Direction.SOUTH]:
                     for i in range(1, 4):
                         canvas[2 * y + 2][4 * x + i] = "-"
+
+    def _color_42_pattern(
+            self,
+            canvas: list[list[str]],
+            color_grid: list[list[str]],
+            color: str,
+    ) -> None:
+        """Color'42' pattern walls with their own ANSI color."""
+        if not color or not self.pattern_42:
+            return
+        max_r = len(canvas) - 1
+        max_c = len(canvas[0]) - 1
+        for x, y in self.pattern_42:
+            if 0 <= x < self.width and 0 <= y < self.height:
+                r0, r1 = 2 * y, 2 * y + 2
+                c0, c1 = 4 * x, 4 * x + 4
+                for r in range(r0, min(r1 + 1, len(canvas))):
+                    for c in range(c0, min (c1 + 1, len(canvas[0]))):
+                        is_border = r in (r0, r1) or c in (c0, c1)
+                        if is_border and canvas[r][c] in ("+", "-", "|"):
+                            if not (r == 0 and r0 == 0 and c == max_c):
+                                color_grid[r][c] = color
+                if r1 <= max_r and c1 <= max_c and canvas[r1][c1] == "+":
+                    color_grid[r1][c1] = color
 
     @staticmethod
     def _mark_cell(
@@ -124,14 +147,20 @@ class Render:
         return trail
 
     @staticmethod
-    def _colorize_line(row: list[str], color: str) -> str:
-        """Apply an ANSI color code to wall characters in a single row."""
-        if not color:
-            return "".join(row)
+    def _colorize_line(
+        row: list[str],
+        row_color: str,
+        default_wall_color: str,
+    ) -> str:
+        """Apply a default ANSI wall color to one row."""
         out: list[str] = []
-        for ch in row:
+        for ch, cell_color in zip(row, row_color):
             if ch in ("+", "-", "|"):
-                out.append(f"{color}{ch}{RESET_COLOR}")
+                color = cell_color if cell_color else default_wall_color
+                if color:
+                    out.append(f"{color}{ch}{RESET_COLOR}")
+                else:
+                    out.append(ch)
             else:
                 out.append(ch)
         return "".join(out)
@@ -142,6 +171,7 @@ class Render:
         Args:
             path: shortest path as N/E/S/W letters. An empty string
                 means the path is not drawn.
+            wall_color: optional ANSI escape code override for walls.
 
         Returns:
             The whole picture as one string, lines separated by "\\n".
@@ -150,7 +180,11 @@ class Render:
             ValueError: if the path contains an invalid move.
         """
         canvas = self._make_canvas()
+        color_grid: list[list[str]] = [
+            [""] * len(canvas[0]) for _ in range(len(canvas))
+        ]
         self._draw_walls(canvas)
+        self._color_42_pattern(canvas, color_grid, self.pattern_color)
         if path:
             for cell in self._path_cells(path):
                 self._mark_cell(canvas, cell, "*")
@@ -158,5 +192,6 @@ class Render:
         self._mark_cell(canvas, self.exit_point, "E")
         active_color = self.wall_color if wall_color is None else wall_color
         return "\n".join(
-            self._colorize_line(row, active_color) for row in canvas
+            self._colorize_line(row, row_colors, active_color)
+            for row, row_colors in zip(canvas, color_grid)
         )
