@@ -2,6 +2,10 @@ from typing import Callable
 from display.render import Render, COLOR_THEMES
 from mazegen.generator import MazeGenerator
 import sys
+import shutil
+
+
+MENU_LINES: int = 8
 
 
 class Menu:
@@ -66,6 +70,20 @@ class Menu:
         )
         print(renderer.render(self.path if self.show_path else ""))
 
+    def _print_size_notice(self) -> None:
+        """Warn when the terminal cannot hold the maze and the menu."""
+        if not sys.stdout.isatty():
+            return
+        needed_columns = 4 * self.maze.width + 1
+        needed_lines = 2 * self.maze.height + 1 + MENU_LINES
+        size = shutil.get_terminal_size()
+        if size.columns < needed_columns or size.lines < needed_lines:
+            print(
+                "Notice: terminal too small "
+                f"(need {needed_columns}x{needed_lines}, "
+                f"have {size.columns}x{size.lines}). Enlarge it."
+            )
+
     def _print_notice(self) -> None:
         """Print a warning below the menu when the '42' was skipped."""
         if not self.maze.pattern_42:
@@ -76,6 +94,7 @@ class Menu:
         self._clear_screen()
         self._draw()
         self._print_menu()
+        self._print_size_notice()
         self._print_notice()
 
     def _regenerate_maze(self) -> bool:
