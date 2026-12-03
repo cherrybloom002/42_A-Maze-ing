@@ -124,6 +124,7 @@ class MazeGenerator:
 
         if not perfect:
             self._make_imperfect()
+            self._remove_dead_ends()
 
     def _creates_open_area(self, x: int, y: int) -> bool:
         for start_y in range(max(0, y - 2), min(self.height - 2, y + 1)):
@@ -179,6 +180,82 @@ class MazeGenerator:
                     neighbor.walls[opposite] = True
                 else:
                     opened += 1
+
+    def _remove_dead_ends(self) -> None:
+        moves: list[tuple[int, int, Direction, Direction]] = [
+            (0, -1, Direction.NORTH, Direction.SOUTH),
+            (1, 0, Direction.EAST, Direction.WEST),
+            (0, 1, Direction.SOUTH, Direction.NORTH),
+            (-1, 0, Direction.WEST, Direction.EAST),
+        ]
+
+        changed: bool = True
+        while changed:
+            changed = False
+            for y in range(self.height):
+                for x in range(self.width):
+                    if (x, y) in self._blocked:
+                        continue
+
+                    cell: Cell = self.grid[y][x]
+                    open_walls: int = sum(
+                        1 for closed in cell.walls.values() if not closed
+                    )
+                    if open_walls >= 2:
+                        continue
+
+                    candidates: list[tuple[int, int, Direction, Direction]] = []
+                    for dx, dy, dir_cell, dir_neighbor in moves:
+                        nx: int = x + dx
+                        ny: int = y + dy
+                        if (
+                            0 <= nx < self.width
+                            and 0 <= ny < self.height
+                            and (nx, ny) not in self._blocked
+                            and cell.walls[dir_cell]
+                        ):
+                            candidates.append((nx, ny, dir_cell, dir_neighbor))
+
+                    self._rng.shuffle(candidates)
+                    for nx, ny, dir_cell, dir_neighbor in candidates:
+                        neighbor: Cell = self.grid[ny][nx]
+                        cell.walls[dir_cell] = False
+                        neighbor.walls[dir_neighbor] = False
+
+                        if (
+                            self._creates_open_area(x, y)
+                            or self._creates_open_area(nx, ny)
+                        ):
+                            cell.walls[dir_cell] = True
+                            neighbor.walls[dir_neighbor] = True
+                        else:
+                            changed = True
+                            break
+        for y in range(self.height):
+            for x in range(self.width):
+                if (x, y) in self._blocked:
+                    continue
+
+                cell = self.grid[y][x]
+                open_walls = sum(
+                    1 for closed in cell.walls.values() if not closed
+                )
+                if open_walls >= 2:
+                    continue
+
+                for dx, dy, dir_cell, dir_neighbor in moves:
+                    nx = x + dx
+                    ny = y + dy
+                    if (
+                        0 <= nx < self.width
+                        and 0 <= ny < self.height
+                        and (nx, ny) not in self._blocked
+                        and cell.walls[dir_cell]
+                    ):
+                        neighbor = self.grid[ny][nx]
+                        cell.walls[dir_cell] = False
+                        neighbor.walls[dir_neighbor] = False
+                        break
 
     def solve(
         self, entry_x: int, entry_y: int, exit_x: int, exit_y: int
