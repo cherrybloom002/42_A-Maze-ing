@@ -21,7 +21,7 @@ class Menu:
         self.running: bool = True
         self.path: str = self._solve()
 
-    def _solve(self):
+    def _solve(self) -> str:
         """Return the shortest path of the current maze.
 
         Returns:
@@ -43,7 +43,7 @@ class Menu:
             "1. Re-generate a new maze\n"
             "2. Show / Hide the shortest path\n"
             f"3. Toggle Perfect mode (currently: {mode})\n"
-            f"4. Change wall color(currently: {theme_name})\n"
+            f"4. Change wall color (currently: {theme_name})\n"
             "5. Quit"
         )
 
@@ -84,7 +84,7 @@ class Menu:
             return True
         except (OSError, ValueError) as e:
             print(f"Error: {e}")
-            return True
+            return False
 
     def _handle_choice(self, choice: str) -> bool:
         """Apply one menu choice to the state.
@@ -102,7 +102,10 @@ class Menu:
             return True
         elif choice == "3":
             self.perfect = not self.perfect
-            return self._regenerate_maze()
+            if not self._regenerate_maze():
+                self.perfect = not self.perfect
+                return False
+            return True
         elif choice == "4":
             self.theme_idx = (self.theme_idx + 1) % len(COLOR_THEMES)
             return True
@@ -129,5 +132,4 @@ class Menu:
                     self._refresh()
         finally:
             if use_alt:
-                self._clear_screen()
-                print("\033[?1049h", end="", flush=True)
+                print("\033[?1049l", end="", flush=True)

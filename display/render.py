@@ -20,6 +20,7 @@ RESET_COLOR: str = "\033[0m"
 
 class Render:
     """Render a maze grid as an ASCII picture."""
+
     def __init__(
         self,
         grid: list[list[Cell]],
@@ -43,7 +44,7 @@ class Render:
     def _make_canvas(self) -> list[list[str]]:
         """Create an empty canvas with the cell corners placed.
 
-        Returns:from display.render import WALL_COLORS
+        Returns:
             (2 * height + 1) lines by (4 * width + 1) columns, filled
             with spaces except for a "+" at every corner.
         """
@@ -77,12 +78,18 @@ class Render:
                         canvas[2 * y + 2][4 * x + i] = "-"
 
     def _color_42_pattern(
-            self,
-            canvas: list[list[str]],
-            color_grid: list[list[str]],
-            color: str,
+        self,
+        canvas: list[list[str]],
+        color_grid: list[list[str]],
+        color: str,
     ) -> None:
-        """Color'42' pattern walls with their own ANSI color."""
+        """Color '42' pattern walls with their own ANSI color.
+            
+        Args:
+            canvas: the character canvas with the walls already drawn.
+            color_grid: per-character color codes, edited in place.
+            color: the ANSI escape code used for the pattern walls.
+        """
         if not color or not self.pattern_42:
             return
         max_r = len(canvas) - 1
@@ -123,7 +130,6 @@ class Render:
         """Return every cell visited by a path, start included.
 
         Args:
-            entry: the starting cell coordinates (x, y).
             path: moves as N/E/S/W letters, as returned by solve().
 
         Returns:
@@ -147,7 +153,7 @@ class Render:
     @staticmethod
     def _colorize_line(
         row: list[str],
-        row_color: str,
+        row_color: list[str],
         default_wall_color: str,
     ) -> str:
         """Apply a default ANSI wall color to one row."""
