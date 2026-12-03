@@ -66,11 +66,17 @@ class Menu:
         )
         print(renderer.render(self.path if self.show_path else ""))
 
+    def _print_notice(self) -> None:
+        """Print a warning below the menu when the '42' was skipped."""
+        if not self.maze.pattern_42:
+            print("Error: maze too small to display the '42' pattern.")
+
     def _refresh(self) -> None:
         """Redraw the maze and menu in place."""
         self._clear_screen()
         self._draw()
         self._print_menu()
+        self._print_notice()
 
     def _regenerate_maze(self) -> bool:
         """Replace the maze with a new one, keeping the old on error.
