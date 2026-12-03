@@ -3,10 +3,12 @@ from display.render import Render, COLOR_THEMES
 from mazegen.generator import MazeGenerator
 import sys
 import shutil
+import time
 
 
 MENU_LINES: int = 8
 
+ANIMATION_SECONDS: float = 1.5
 
 class Menu:
     """Run the interactive menu around a generated maze."""
@@ -57,8 +59,15 @@ class Menu:
         if sys.stdout.isatty():
             print("\033[2J\033[H", end="", flush=True)
 
-    def _draw(self) -> None:
-        """Print the current maze, with or without the path."""
+    def _draw(self, path: str | None = None) -> None:
+        """Print the current maze, with or without the path.
+        
+        Args:
+            path: the path to draw. None means the current state
+                (the full path if shown, nothing otherwise).
+        """
+        if path is None:
+            path = self.path if self.show_path else ""
         _, wall_color, pattern_color = COLOR_THEMES[self.theme_idx]
         renderer = Render(
             self.maze.grid,
@@ -68,7 +77,26 @@ class Menu:
             pattern_color=pattern_color,
             pattern_42=self.maze.pattern_42,
         )
-        print(renderer.render(self.path if self.show_path else ""))
+        print(renderer.render(path))
+
+    def _animate_path(self) -> None:
+        """Reveal the shortest path step by step, then redraw the screen.
+
+        Without a terminal, or with an empty path, the screen is simply
+        redrawn once.
+        """
+        if not sys.stdout.isatty() or not self.path:
+            self._refresh()
+            return
+        delay = min(0.05, ANIMATION_SECONDS / len(self.path))
+        try:
+            for lenght in range(1, len(self.path) + 1):
+                print("\033[H", end="")
+                self._draw(self.path[:lenght])
+                time.sleep(delay)
+        except KeyboardInterrupt:
+            pass
+        self._refresh()
 
     def _print_size_notice(self) -> None:
         """Warn when the terminal cannot hold the maze and the menu."""
@@ -124,6 +152,9 @@ class Menu:
             return self._regenerate_maze()
         elif choice == "2":
             self.show_path = not self.show_path
+            if self.show_path:
+                self._animate_path()
+                return False
             return True
         elif choice == "3":
             self.perfect = not self.perfect
