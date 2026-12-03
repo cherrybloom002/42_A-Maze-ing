@@ -3,6 +3,30 @@ from display import Menu
 from parser import parse_config
 import random
 import sys
+from typing import Any
+
+
+def write_output(cfg: dict[str, Any], maze: MazeGenerator) -> None:
+    """Write the maze, its entry, exit and path to the output file.
+
+    Args:
+        cfg: the parsed configuration.
+        maze: a generated maze.
+    """
+    path: str = maze.solve(
+        entry_x=cfg["entry"][0],
+        entry_y=cfg["entry"][1],
+        exit_x=cfg["exit"][0],
+        exit_y=cfg["exit"][1],
+    )
+
+    with open(cfg["output_file"], "w", encoding="utf-8") as out:
+        for row in maze.export_hex_grid():
+            out.write(row + "\n")
+        out.write("\n")
+        out.write(f"{cfg['entry'][0]},{cfg['entry'][1]}\n")
+        out.write(f"{cfg['exit'][0]},{cfg['exit'][1]}\n")
+        out.write(f"{path}\n")
 
 
 def main() -> None:
@@ -27,21 +51,7 @@ def main() -> None:
             perfect=cfg["perfect"],
         )
 
-        hex_rows: list[str] = maze.export_hex_grid()
-        path: str = maze.solve(
-            entry_x=cfg["entry"][0],
-            entry_y=cfg["entry"][1],
-            exit_x=cfg["exit"][0],
-            exit_y=cfg["exit"][1],
-        )
-
-        with open(cfg["output_file"], "w", encoding="utf-8") as out:
-            for row in hex_rows:
-                out.write(row + "\n")
-            out.write("\n")
-            out.write(f"{cfg['entry'][0]},{cfg['entry'][1]}\n")
-            out.write(f"{cfg['exit'][0]},{cfg['exit'][1]}\n")
-            out.write(f"{path}\n")
+        write_output(cfg, maze)
 
         regen_rng = random.Random(cfg["seed"])
 
@@ -59,6 +69,7 @@ def main() -> None:
                 start_y=cfg["entry"][1],
                 perfect=perfect,
             )
+            write_output(cfg, new_maze)
             return new_maze
 
         Menu(maze, regenerate, perfect=cfg["perfect"]).run()
