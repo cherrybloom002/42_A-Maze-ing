@@ -16,6 +16,9 @@ class Cell:
         is_entry: bool = False,
         is_exit: bool = False
     ) -> None:
+        """Initialize grid coordinates, entry/exit flags, and closed walls.
+        Set visited status to False and create a wall map for all four directions.
+        """
         self.x: int = x
         self.y: int = y
         self.is_entry: bool = is_entry
@@ -29,6 +32,10 @@ class Cell:
         }
 
     def remove_wall(self, neighbor_cell: "Cell") -> None:
+        """Open the shared wall between this cell and an adjacent neighbor.
+        Compare x and y coordinates to determine the direction between cells.
+        Update both cells' wall flags so passage is allowed in both ways.
+        """
         if neighbor_cell.x > self.x:  # Il vicino e' piu' a destra (Est)
             self.walls[Direction.EAST] = False
             neighbor_cell.walls[Direction.WEST] = False
@@ -43,6 +50,10 @@ class Cell:
             neighbor_cell.walls[Direction.SOUTH] = False
 
     def to_hex(self) -> str:
+        """Encode closed walls into a single hexadecimal character ('0'-'F').
+        Sum bit values for NORTH (1), EAST (2), SOUTH (4), and WEST (8) walls.
+        Return the formatted uppercase hexadecimal digit.
+        """
         value: int = 0
         if self.walls[Direction.NORTH]:
             value += 1

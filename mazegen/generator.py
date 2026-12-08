@@ -12,6 +12,10 @@ class MazeGenerator:
         exit: tuple[int, int],
         seed: int | None = None,
     ) -> None:
+        """Initialize dimensions, entry, exit, and a seeded random generator.
+        Prepare an empty grid and the set of cells blocked by the '42' pattern.
+        Populate the grid and apply the pattern before maze generation.
+        """
         self.width: int = width
         self.height: int = height
         self.entry: tuple[int, int] = entry
@@ -25,6 +29,10 @@ class MazeGenerator:
         self._apply_42_pattern()
 
     def _initialize_grid(self) -> None:
+        """Build the 2D grid of Cell objects across width and height.
+        Mark the cells matching the configured entry and exit coordinates.
+        Store the resulting rows in self.grid.
+        """
         for y in range(self.height):
             row: list[Cell] = []
             for x in range(self.width):
@@ -36,10 +44,14 @@ class MazeGenerator:
             self.grid.append(row)
 
     def _get_42_coords(self) -> set[tuple[int, int]]:
+        """Compute the grid coordinates for the centered '42' mask.
+        Require at least a 9x7 grid so a border remains around the pattern.
+        Return blocked cell coordinates, or an empty set if too small.
+        """
         # Il pattern "42" e' largo 7 e alto 5.
         # Serve almeno un bordo libero intorno (quindi minimo 9x7).
         if self.width < 9 or self.height < 7:
-            print("Avviso: griglia troppo piccola per il pattern '42'.")
+            print("Warning: grid too small for the '42' pattern.")
             return set()
 
         # Maschera 7x5 del numero "42" (1 = cella isolata)
@@ -62,17 +74,23 @@ class MazeGenerator:
         return coords
 
     def _apply_42_pattern(self) -> None:
+        """Store '42' pattern coordinates as blocked and mark them visited.
+        Raise ValueError if entry or exit falls inside the blocked pattern.
+        """
         self._blocked = self._get_42_coords()
         self.pattern_42: set[tuple[int, int]] = set(self._blocked)
         if self.entry in self._blocked or self.exit in self._blocked:
             raise ValueError(
-                "ENTRY o EXIT non possono trovarsi dentro il pattern '42'."
+                "ENTRY or EXIT cannot be inside the '42' pattern."
             )
 
         for x, y in self._blocked:
             self.grid[y][x].visited = True
 
     def _get_valid_neighbors(self, x: int, y: int) -> list[tuple[int, int]]:
+        """Return unvisited cardinal neighbors of cell (x, y).
+        Filter out any coordinates outside the grid boundaries.
+        """
         neighbors: list[tuple[int, int]] = []
         directions: list[tuple[int, int]] = [
             (0, -1),  # North
@@ -95,6 +113,10 @@ class MazeGenerator:
         start_y: int = 0,
         perfect: bool = True,
     ) -> None:
+        """Generate the maze using an iterative recursive backtracker.
+        Carve walls between adjacent cells starting from (start_x, start_y).
+        When perfect is False, add loops and remove dead ends.
+        """
         if (start_x, start_y) in self._blocked:
             raise ValueError("Generation start cannot be inside '42' pattern.")
 
@@ -127,6 +149,10 @@ class MazeGenerator:
             self._remove_dead_ends()
 
     def _creates_open_area(self, x: int, y: int) -> bool:
+        """Check whether a 3x3 open area exists around cell (x, y).
+        Inspect internal EAST and SOUTH walls inside overlapping 3x3 blocks.
+        Return True if a forbidden 3x3 open space is found, else False.
+        """
         for start_y in range(max(0, y - 2), min(self.height - 2, y + 1)):
             for start_x in range(max(0, x - 2), min(self.width - 2, x + 1)):
                 all_open: bool = True
@@ -145,6 +171,9 @@ class MazeGenerator:
         return False
 
     def _make_imperfect(self) -> None:
+        """Open extra random walls to introduce loops into the maze.
+        Skip blocked cells and revert openings that create a 3x3 open area.
+        """
         extra_openings: int = max(1, (self.width * self.height) // 10)
         attempts: int = 0
         opened: int = 0
@@ -182,6 +211,10 @@ class MazeGenerator:
                     opened += 1
 
     def _remove_dead_ends(self) -> None:
+        """Eliminate dead ends by opening walls on cells with fewer than two exits.
+        First try openings that keep the 3x3 open-area constraint intact.
+        Run a final pass on remaining dead ends so none are left behind.
+        """
         moves: list[tuple[int, int, Direction, Direction]] = [
             (0, -1, Direction.NORTH, Direction.SOUTH),
             (1, 0, Direction.EAST, Direction.WEST),
@@ -260,6 +293,10 @@ class MazeGenerator:
     def solve(
         self, entry_x: int, entry_y: int, exit_x: int, exit_y: int
     ) -> str:
+        """Find the shortest path from entry to exit using breadth-first search.
+        Return a sequence of direction letters ('N', 'E', 'S', 'W').
+        Return an empty string if no path exists.
+        """
         queue: deque[tuple[int, int, str]] = deque([(entry_x, entry_y, "")])
         visited: set[tuple[int, int]] = {(entry_x, entry_y)}
 
@@ -293,6 +330,10 @@ class MazeGenerator:
         return ""
 
     def export_hex_grid(self) -> list[str]:
+        """Serialize each grid row into a string of hexadecimal characters.
+        Encode every cell using its to_hex() representation.
+        Return the list of formatted row strings.
+        """
         hex_rows: list[str] = []
         for row in self.grid:
             row_chars: list[str] = [cell.to_hex() for cell in row]

@@ -2,6 +2,10 @@ from typing import Any
 
 
 def parse_config(filepath: str) -> dict[str, Any]:
+    """Read and validate key-value maze settings from a configuration file.
+    Check required keys, positive dimensions, boolean flags, and coordinate bounds.
+    Parse an optional integer seed and return a typed configuration dictionary.
+    """
     couples: dict[str, str] = {}
 
     with open(filepath, "r", encoding="utf-8") as c:
