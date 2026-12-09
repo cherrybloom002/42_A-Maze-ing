@@ -17,7 +17,8 @@ class Cell:
         is_exit: bool = False
     ) -> None:
         """Initialize grid coordinates, entry/exit flags, and closed walls.
-        Set visited status to False and create a wall map for all four directions.
+        Set visited status to False and create a wall map
+        for all four directions.
         """
         self.x: int = x
         self.y: int = y

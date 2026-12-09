@@ -59,7 +59,8 @@ def main() -> None:
 
         def regenerate(perfect: bool) -> MazeGenerator:
             """Create, generate, and write a new maze using the next seed.
-            Preserve grid dimensions, entry, exit, and the requested perfect mode.
+            Preserve grid dimensions, entry, exit,
+            and the requested perfect mode.
             Return the newly generated MazeGenerator instance.
             """
             new_maze = MazeGenerator(

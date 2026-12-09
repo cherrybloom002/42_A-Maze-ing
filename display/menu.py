@@ -10,6 +10,7 @@ MENU_LINES: int = 8
 
 ANIMATION_SECONDS: float = 1.5
 
+
 class Menu:
     """Run the interactive menu around a generated maze."""
 
@@ -61,7 +62,7 @@ class Menu:
 
     def _draw(self, path: str | None = None) -> None:
         """Print the current maze, with or without the path.
-        
+
         Args:
             path: the path to draw. None means the current state
                 (the full path if shown, nothing otherwise).

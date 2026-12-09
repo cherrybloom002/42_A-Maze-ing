@@ -237,7 +237,9 @@ class MazeGenerator:
                     if open_walls >= 2:
                         continue
 
-                    candidates: list[tuple[int, int, Direction, Direction]] = []
+                    candidates: list[
+                        tuple[int, int, Direction, Direction]
+                    ] = []
                     for dx, dy, dir_cell, dir_neighbor in moves:
                         nx: int = x + dx
                         ny: int = y + dy

@@ -84,7 +84,7 @@ class Render:
         color: str,
     ) -> None:
         """Color '42' pattern walls with their own ANSI color.
-            
+
         Args:
             canvas: the character canvas with the walls already drawn.
             color_grid: per-character color codes, edited in place.
