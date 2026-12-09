@@ -60,12 +60,10 @@ The configuration file is a plain text(.txt) containing one `KEY=VALUE` pair per
 |`EXIT`|Exit cell coordinates|`X,Y` within grid bounds, distinct from `ENTRY`, not on the `"42"` pattern|`EXIT=19,14`|
 |`OUTPUT_FILE`|Destination path for the exported hexadecimal maze file|Non-empty file path string|`OUTPUT_FILE=maze.txt`|
 |`PERFECT`|Generation mode flag (`True` = single unique path; `False` = braided loops without dead-ends)|`True` or `False` (case-insensitive)|`PERFECT=True`|
-||
 ### Optional Keys
 |Key|Description|Format/Constrains|Example|
 |-----|-------------|-------------------|---------|
 |`SEED`|Seed for deterministic random generation|Integer, or `None` / empty for non-deterministic generation|`SEED=8`|
-||
 ### Example `config.txt`
 ```bash
 WIDTH=20
